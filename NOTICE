@@ -1,0 +1,27 @@
+TH-D72 emulator
+Copyright (c) 2026 Billy G. Alexander and the TH-D72 emulator contributors.
+GNU General Public License, version 3 or (at your option) any later version: see LICENSE. SPDX: GPL-3.0-or-later.
+
+Nothing in this repository comes from Kenwood: no firmware, updater, boot code, manual, picture, logo or font. Users load
+their own copy of Kenwood's TH-D72 firmware updater; the page takes the firmware out of it on their own machine. The boot
+block of the radio is not in the updater and is not needed: a few bytes of our own (engine/d72emu.c, standin_boot) stand in
+for it. The front panel and display are original vector drawings. Practice signals use made-up stations (N0CALL, N0TEST).
+
+Borrowed code
+  sim/ (CPU core) -- from GNU gdb 14.2, directory sim/m32c (the GNU simulator for the Renesas M32C/M16C) plus
+  include/ansidecl.h and include/libiberty.h. GPL-3.0-or-later, Copyright (C) Free Software Foundation, Inc. and Red Hat, Inc.
+  (see the headers of each file and sim/COPYING3).
+    upstream archive  https://ftp.gnu.org/gnu/gdb/gdb-14.2.tar.xz
+    sha256            2d4dd8061d8ded12b6c63f55e45344881e8226105f4d2a9b234040efa5ce7772
+    files used        opc2c.c r8c.opc reg.c srcdest.c misc.c int.c cpu.h mem.h int.h misc.h timer_a.h syscalls.h trace.h
+                      load.h ansidecl.h libiberty.h
+    our changes       int.c r8c.opc srcdest.c, seven fixes for the M16C/60 CPU, each marked D72PATCHn in the code and listed
+                      in sim/d72-fixes.patch (the exact difference to upstream). tools/verify_sim.sh fetches the archive,
+                      checks its hash and proves that upstream + d72-fixes.patch == sim/.
+  Everything else (engine/, web/, tools/, tests/, windows/, docs/) is our own work under the same licence.
+
+Build tools (not shipped in the output): zig 0.13.0 / clang + wasi-libc (MIT and Apache-2.0 WITH LLVM-exception) for the
+WebAssembly build; NSIS (zlib licence) for the Windows installer.
+
+Kenwood and TH-D72 are trademarks of JVCKENWOOD Corporation, used only to say which radio this program emulates.
+This project is not affiliated with, endorsed by or supported by JVCKENWOOD.

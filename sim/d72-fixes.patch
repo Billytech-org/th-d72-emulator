@@ -1,0 +1,94 @@
+--- a/sim/m32c/int.c
++++ b/sim/m32c/int.c
+@@ -28,13 +28,14 @@
+ static void
+ trigger_interrupt (int addr, int clear_u)
+ {
+-  int s = get_reg (sp);
++  int s;
+   int f = get_reg (flags);
+   int p = get_reg (pc);
+ 
+   if (clear_u)
+     set_flags (FLAGBIT_U, 0);
+   set_flags (FLAGBIT_I | FLAGBIT_D, 0);
++  s = get_reg (sp); /* D72PATCH3 */
+ 
+   if (A16)
+     {
+@@ -42,7 +43,7 @@
+       put_reg (sp, s);
+       mem_put_hi (s, p);
+       mem_put_qi (s + 2, f);
+-      mem_put_qi (s + 3, ((f >> 4) & 0x0f) | (p >> 16));
++      mem_put_qi (s + 3, ((f >> 8) & 0xf0) | ((p >> 16) & 0x0f)); /* D72PATCH2 */
+     }
+   else
+     {
+--- a/sim/m32c/r8c.opc
++++ b/sim/m32c/r8c.opc
+@@ -859,6 +859,7 @@
+   else
+     v = mem_get_qi (imm);
+   put_dest (dc, v);
++  set_sz (v, w+1); /* D72PATCH6 */
+ 
+   /** 0111 010w 1001 dest  LDE.size dsp:20[a0], dest */
+ 
+@@ -869,6 +870,7 @@
+   else
+     v = mem_get_qi (imm);
+   put_dest (dc, v);
++  set_sz (v, w+1); /* D72PATCH6 */
+ 
+   /** 0111 010w 1010 dest  LDE.size [a1a0],dest */
+   
+@@ -879,10 +881,11 @@
+   else
+     v = mem_get_qi (imm);
+   put_dest (dc, v);
++  set_sz (v, w+1); /* D72PATCH6 */
+ 
+   /** 0111 1101 1010 0imm  LDIPL #IMM */
+ 
+-  set_flags (0x700, imm*0x100);
++  set_flags (0x7000, imm*0x1000); /* D72PATCH7 */
+ 
+   /** 0111 010w 1100 dest  MOV.size:G #IMM,dest */
+ 
+@@ -1258,12 +1261,12 @@
+ 
+   a = get_reg (sp);
+   v = (mem_get_hi (a)
+-       + 4096 * (mem_get_qi (a+3) & 0xf0));
++       + 65536 * (mem_get_qi (a+3) & 0x0f)); /* D72PATCH2 */
+   b = (mem_get_qi (a+2)
+-       + 256 * (mem_get_qi (a+3) & 0xff));
++       + 256 * (mem_get_qi (a+3) & 0xf0));
++  put_reg (sp, get_reg (sp) + 4); /* D72PATCH4 */
+   put_reg (pc, v);
+   put_reg (flags, b);
+-  put_reg (sp, get_reg (sp) + 4);
+ 
+   /** 0111 110w 1111 0001  RMPA.size */
+ 
+--- a/sim/m32c/srcdest.c
++++ b/sim/m32c/srcdest.c
+@@ -278,7 +278,7 @@
+       abort ();
+     }
+   if (sd.mem)
+-    sd.u.addr &= addr_mask;
++    sd.u.addr &= (destcode == 0xc || destcode == 0xd) ? membus_mask : addr_mask; /* D72PATCH1 */
+   return sd;
+ }
+ 
+@@ -706,7 +706,7 @@
+     }
+   else
+     {
+-      addr &= addr_mask;
++      addr &= (addr_mask << 3) | 7; /* D72PATCH5 */
+       sd.mem = 1;
+       sd.mask = 1 << (addr & 7);
+       sd.u.addr = addr >> 3;

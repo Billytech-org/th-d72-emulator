@@ -1,0 +1,8 @@
+local/
+engine/build/
+engine/d72emu
+engine/engine.wasm
+node_modules/
+__pycache__/
+*.pyc
+windows/build/
