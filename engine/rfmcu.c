@@ -63,11 +63,11 @@ void rfmcu_from_cpu (unsigned char c, unsigned long long now)
 void rfmcu_poll (unsigned long long now)
 {
   if (on && id_due && now >= id_due)
-    { extern int dest_straps; const char *mk = "JJEMEMEEKMKKMMXM", *id = "EMU-RF0";
+    { extern int dest_straps; const char *id = "EMU-RF0";
       /* N9: the letter matters only as 'J' (TX limits 0xD8EBD: J column) and 'M' (SKY top menu 0xAD4CB); all other
          letters take the TX limits from the strap nibble. Decision: a strap set with bit 4 ("Sky Command fitted")
          and a non-J nibble answers 'M', so the fitted feature is reachable (INFERRED). D72_RFLETTER overrides. */
-      char L = mk[dest_straps & 15];
+      int n = dest_straps & 15; char L = n < 2 ? 'J' : (0xB228 >> n & 1) ? 'M' : 'K';   /* market letter per strap nibble (only J and M matter, N9) */
       if (L != 'J' && (dest_straps & 0x10)) L = 'M';
       if (getenv ("D72_RFLETTER")) L = getenv ("D72_RFLETTER")[0];
       uart_feed (0, 0x0e); for (int i = 0; i < 7; i++) uart_feed (0, id[i]);

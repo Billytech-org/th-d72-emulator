@@ -269,18 +269,19 @@ int main (int argc, char **argv)
   unsigned long long next_poll = 0;                    /* every 0.5 ms, without a division per instruction */
   for (i = 0; i < total; i++)
     {
-      if ((i & 7) == 0 && (get_reg (flags) & FLAGBIT_I))
-        {
-          int vec, ic, lvl = hw_irq_pending (&vec, &ic);
-          if (lvl > ((get_reg (flags) >> 12) & 7))
-            trigger_peripheral_interrupt (vec, ic);
-        }
+      /* wake from STOP before the interrupt is dispatched: dispatching first took the request away and the CPU never woke */
       if (cpu_stopped)
         { int vec, ic; if ((get_reg (flags) & FLAGBIT_I) && hw_irq_pending (&vec, &ic) > ((get_reg (flags) >> 12) & 7))
             { cpu_stopped = 0; extern unsigned long long hw_cycles; fprintf (stderr, "stop mode: wake by IC 0x%02x t=%llums\n", ic, hw_cycles / 3 / 7373); }
           else { extern unsigned long long hw_cycles; hw_cycles += CYC_PER_INSN;   /* time runs for the script, timers do not */
                  if (live_on && i >= next_poll) { next_poll = i + INSN_PER_MS; extern void live_idle (unsigned long long); live_idle (i); }
                  if (scr && i >= scr_next) script_step (i); if (stop_req) break; if (next_poll <= i) next_poll = i + 1; continue; } }
+      if ((i & 7) == 0 && (get_reg (flags) & FLAGBIT_I))
+        {
+          int vec, ic, lvl = hw_irq_pending (&vec, &ic);
+          if (lvl > ((get_reg (flags) >> 12) & 7))
+            trigger_peripheral_interrupt (vec, ic);
+        }
       unsigned cpc = get_reg (pc) & 0xfffff;
       if (cpc >= STUB_FIXED && cpc < STUB_FIXED + 36)
         {

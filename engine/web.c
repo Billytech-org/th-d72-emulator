@@ -72,12 +72,13 @@ int X(e_run) (unsigned n)
   for (unsigned k = 0; k < n; k++)
     {
       unsigned long long i = icount++;
-      if ((i & 7) == 0 && (get_reg (flags) & FLAGBIT_I))
-        { int vec, ic, lvl = hw_irq_pending (&vec, &ic); if (lvl > ((get_reg (flags) >> 12) & 7)) trigger_peripheral_interrupt (vec, ic); }
+      /* wake from STOP first (as d72emu.c) */
       if (cpu_stopped)
         { int vec, ic;
           if ((get_reg (flags) & FLAGBIT_I) && hw_irq_pending (&vec, &ic) > ((get_reg (flags) >> 12) & 7)) cpu_stopped = 0;
           else { hw_cycles += CYC_PER_INSN; if (scr && i >= scr_next) script_step (i); continue; } }
+      if ((i & 7) == 0 && (get_reg (flags) & FLAGBIT_I))
+        { int vec, ic, lvl = hw_irq_pending (&vec, &ic); if (lvl > ((get_reg (flags) >> 12) & 7)) trigger_peripheral_interrupt (vec, ic); }
       unsigned cpc = get_reg (pc) & 0xfffff;
       if (cpc >= STUB_FIXED && cpc < STUB_FIXED + 36) return bad = (cpc - STUB_FIXED) / 4 + 1;
       m32c_opcode_pc = cpc; step_result = 0;

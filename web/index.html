@@ -1,0 +1,25 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval' blob:; worker-src blob:; style-src 'unsafe-inline'; img-src data: blob:; media-src blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<title>TH-D72 emulator</title><style>/*STYLE*/</style></head>
+<body class="theme-night">
+<div id="start"><div><h1>TH-D72 emulator <small>__VERSION__</small></h1>
+<p>This page runs the TH-D72's own main firmware in your browser. The firmware is not included: load the updater that Kenwood publishes
+for the TH-D72 ("Main" firmware, V1.07: the <b>.zip</b>, or the <b>.exe</b> inside it). The page takes the firmware out of it on this computer.
+Nothing is uploaded; the page makes no network connections at all.</p>
+<div id="drop"><b>Load your updater</b><br><input type="file" id="upd" accept=".zip,.exe,.bin" aria-label="Your TH-D72 updater"></div>
+<div id="note"></div><div id="err" role="alert"></div>
+<p class="k">Not affiliated with JVCKENWOOD. GPL-3.0-or-later. The first start sets up a blank radio ("RESETTING"), like a factory reset.</p></div></div>
+<main><div id="face"></div>
+<aside><h1>TH-D72 emulator</h1><button id="spk">Speaker: off</button> <button id="pwr" title="Same as holding the power key">Power</button>
+<h2>Volume</h2><input id="vol" type="range" min="0" max="200" step="5" value="100" aria-label="Volume">
+<h2>Receiver audio into band A</h2><input type="file" id="f" accept="audio/*" aria-label="Audio file"><div style="margin-top:8px"><button id="mic">Microphone / line in</button> <button id="stop">Stop</button></div>
+<h2>Practice signals</h2><label><input type="checkbox" id="sig" checked> made-up APRS stations and a voice with an 88.5 Hz tone</label>
+<h2>Look</h2><select id="theme" aria-label="Theme"><option value="night">Night (default)</option><option value="silver">Silver</option><option value="ice">Ice</option></select> <label><input type="checkbox" id="max"> full speed</label>
+<h2>Radio</h2><div id="s"></div>
+<p><button id="save">Save settings</button> <button id="forget">Forget firmware</button></p>
+<p class="k"><kbd>0</kbd>-<kbd>9</kbd> keypad · <kbd>↑</kbd><kbd>↓</kbd> pad · <kbd>←</kbd> ESC · <kbd>→</kbd> OK · <kbd>Enter</kbd> ENT · <kbd>*</kbd> MHz · <kbd>M</kbd> MENU · <kbd>F</kbd> F · <kbd>V</kbd> VFO · <kbd>R</kbd> MR · <kbd>C</kbd> CALL · <kbd>B</kbd> A/B · <kbd>L</kbd> LAMP · <kbd>[</kbd><kbd>]</kbd> knob · hold <kbd>Space</kbd> PTT</p></aside></main>
+<script type="text/plain" id="worker-src">/*WORKER*/</script>
+<script>/*FIRMWARE*/
+/*FACE*/
+/*APP*/</script>
+</body></html>
