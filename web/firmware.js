@@ -34,7 +34,7 @@ function fromUpdater(b){ const lines=hexLines(b); if(!lines) return null; const 
   return img; }
 const ver=img=>{ for(let i=0;i+8<=img.length;i++) if(img[i]>=48&&img[i]<=57&&img[i+1]===46&&img[i+4]===46&&img[i+2]>=48&&img[i+2]<=57&&img[i+3]>=48&&img[i+3]<=57&&img[i+5]>=48&&img[i+5]<=57&&img[i+6]>=48&&img[i+6]<=57&&img[i+7]>=48&&img[i+7]<=57) return String.fromCharCode(...img.subarray(i,i+4)); return '?'; };
 function classify(img){ const c=crc32(img),k=KNOWN[c],v=k?k[0]:ver(img);
-  if(k) return {model:'TH-D72',version:v,kind:'stock',tested:k[1],image:img,crc:c,note:k[1]?`TH-D72 main firmware V${v}, as Kenwood published it.`:`TH-D72 main firmware V${v}, as Kenwood published it. This emulator was tested with V1.07 only: V${v} may stop or misbehave.`};
+  if(k) return {model:'TH-D72',version:v,kind:'stock',tested:k[1],image:img,crc:c,note:k[1]?`TH-D72 main firmware V${v}, as Kenwood published it.`:`TH-D72 main firmware V${v}, as Kenwood published it. V${v} starts and opens its menu here, but everything else was tested with V1.07 only.`};
   // a complete image Kenwood did not publish in this form (a later version, or changed bytes): allowed, said plainly
   if(img[0x40000]===255&&img[0x40001]===255) throw Error('This image has no start-up code where the TH-D72 firmware has it. It is not TH-D72 main firmware.');
   return {model:'TH-D72',version:v,kind:'modified',tested:false,image:img,crc:c,note:`This is not one of the TH-D72 main firmware images this emulator knows (it reads as V${v}, checksum ${c.toString(16)}). It may be a later or a modified version and is untested here.`}; }
