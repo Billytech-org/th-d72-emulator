@@ -26,7 +26,16 @@ with sync_playwright() as pw:
     p.set_input_files('#upd', U); t0 = time.time()
     check(until(p, 'window.D72_READY===true', 20, 'ready'), 'worker ready after import')
     check(until(p, "(document.getElementById('ink').getAttribute('d')||'').split('M').length>300", 60, 'lcd'), f'blank radio boots to a full screen ({time.time()-t0:.1f} s, {lit(p)} pixels)')
-    time.sleep(4); a = p.evaluate("document.getElementById('ink').getAttribute('d')")
+    def stable(sec, limit=40):          # the LCD has not changed for `sec` seconds
+        t = time.time(); last = None; since = time.time()
+        while time.time() - t < limit:
+            d = p.evaluate("document.getElementById('ink').getAttribute('d')")
+            if d != last: last = d; since = time.time()
+            elif time.time() - since >= sec: return d
+            time.sleep(0.25)
+        return last
+    n0 = lit(p); until(p, f"(document.getElementById('ink').getAttribute('d')||'').split('M').length-1!=={n0}", 40, 'past RESETTING')   # first screen of a blank radio: RESETTING!
+    a = stable(3); check(a is not None and a.count('M') > 300 and a.count('M') != n0, f'blank radio set up, main screen steady ({a.count("M")} pixels)')
     if shots: p.screenshot(path=f'{shots}/main.png')
     p.keyboard.press('m'); time.sleep(2.5); m = p.evaluate("document.getElementById('ink').getAttribute('d')")
     check(m != a, 'MENU key changes the LCD')
@@ -34,9 +43,15 @@ with sync_playwright() as pw:
     p.keyboard.press('ArrowLeft'); time.sleep(1.5); p.keyboard.press('ArrowLeft'); time.sleep(1.5)
     x = p.evaluate("document.getElementById('ink').getAttribute('d')"); p.keyboard.press(']'); p.keyboard.press(']'); time.sleep(2)
     check(p.evaluate("document.getElementById('ink').getAttribute('d')") != x, 'dial changes the LCD')
+    p.keyboard.press('Escape'); stable(2)
+    p.keyboard.down(' '); ok_tx = until(p, "document.getElementById('s').textContent.startsWith('Transmitting')", 6, 'tx'); led = p.evaluate("document.getElementById('ledA').getAttribute('class')+'|'+document.getElementById('ledB').getAttribute('class')"); p.keyboard.up(' ')
+    check(ok_tx and 'tx' in led, f'PTT (Space) transmits, TX LED lit ({led})')
+    until(p, "!document.getElementById('s').textContent.startsWith('Transmitting')", 6, 'rx')
     p.keyboard.press('l'); check(until(p, "document.getElementById('radio').classList.contains('lit')", 5, 'lamp'), 'LAMP lights the face')
-    sp = p.evaluate("new Promise(ok=>{ const w=[]; const t=setInterval(()=>{},100); setTimeout(()=>{clearInterval(t); ok(document.getElementById('s').textContent)},3000); })")
-    check('too slow' not in sp, f'real time kept (status: {sp!r})')
+    sp = p.evaluate("new Promise(ok=>{ const v=[]; const t=setInterval(()=>v.push(window.D72_STAT.speed),500); setTimeout(()=>{clearInterval(t); ok(v)},5000); })")
+    n1 = p.evaluate('window.D72_AUDIO||0'); time.sleep(2); n2 = p.evaluate('window.D72_AUDIO||0')
+    check(28000 <= n2 - n1 <= 36000, f'speaker stream reaches the page: {n2 - n1} samples in 2 s (16 kHz)')
+    check(min(sp) >= 0.95, f'real time kept: engine speed {min(sp):.2f}-{max(sp):.2f} x real time over 5 s')
     p.select_option('#theme', 'silver'); check(p.evaluate("getComputedStyle(document.body).getPropertyValue('--body').trim()") == '#a7b0b6', 'theme switch sets the CSS variables')
     # power off -> settings saved -> reload starts from them (no RESETTING)
     p.evaluate("document.getElementById('pwr').dispatchEvent(new PointerEvent('pointerdown'))"); time.sleep(2.2); p.evaluate("document.getElementById('pwr').dispatchEvent(new PointerEvent('pointerup'))")

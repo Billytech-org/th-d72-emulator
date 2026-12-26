@@ -9,8 +9,9 @@ const W=new Worker(URL.createObjectURL(new Blob([$('worker-src').textContent],{t
 let face=null, ac=null, at=0, speakerOn=false, st={};
 const send=(m,tr)=>W.postMessage(m,tr||[]);
 W.onmessage=({data:d})=>{
+  if(d.t==='audio') window.D72_AUDIO=(window.D72_AUDIO||0)+d.pcm.length;     // samples received (tests)
   if(d.t==='frame') face&&face.lcd(d.bits);
-  else if(d.t==='stat'){ st=d; face&&face.stat(d); $('s').textContent=(d.off?'Switched off: hold the power key':d.tx?'Transmitting':d.a||d.b?'Receiving':'Listening')+(d.speed&&d.speed<0.95&&!d.off?'\nThis computer is too slow for real time ('+Math.round(d.speed*100)+' %)':''); }
+  else if(d.t==='stat'){ st=d; window.D72_STAT=d; face&&face.stat(d); $('s').textContent=(d.off?'Switched off: hold the power key':d.tx?'Transmitting':d.a||d.b?'Receiving':'Listening')+(d.speed&&d.speed<0.95&&!d.off?'\nThis computer is too slow for real time ('+Math.round(d.speed*100)+' %)':''); }
   else if(d.t==='audio'&&speakerOn&&ac){ const b=ac.createBuffer(1,d.pcm.length,d.rate),c=b.getChannelData(0); for(let i=0;i<d.pcm.length;i++) c[i]=d.pcm[i]/32768; const n=ac.createBufferSource(); n.buffer=b; n.connect(ac.destination); if(at<ac.currentTime+.03||at>ac.currentTime+1) at=ac.currentTime+.12; n.start(at); at+=b.duration; }
   else if(d.t==='saved'){ kv('settings',d.settings); if(!d.auto) $('s').textContent='Settings saved in this browser.'; }
   else if(d.t==='ready'){ $('start').classList.add('hide'); window.D72_READY=true; }

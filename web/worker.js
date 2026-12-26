@@ -4,7 +4,7 @@
 // Out: {t:'ready'} {t:'frame', w:120, h:48, bits} {t:'audio', rate:16000, pcm} {t:'stat', lamp,a,b,tx,off,sq,speed} {t:'saved', settings} {t:'error', text}
 /*WASI*/
 /*SIGNALS*/
-let E=null, held={}, ups=[], autoOn=0, mem=null, timer=0, paused=false, max=false, t0=0, r0=0, lastLcd='', lastStat='', speed=0, wasOff=0, sig=null, sigOn=true, log=[];
+let E=null, held={}, ups=[], autoOn=0, mem=null, timer=0, paused=false, max=false, t0=0, r0=0, lastLcd='', lastStat='', statAt=0, speed=0, wasOff=0, sig=null, sigOn=true, log=[];
 const WASM=typeof D72_WASM!=='undefined'?D72_WASM:null;
 const INSN_10MS=36864;                     // 3.6864 M instructions = 1 s of radio time (f1 11.0592 MHz, 3 cycles each)
 const u8=()=>new Uint8Array(E.memory.buffer);
@@ -19,8 +19,9 @@ function pending(){ const t=E.e_radio_s(); ups=ups.filter(([k,at])=>{ if(at>t) r
 function out(){
   const n=E.e_nspk(); if(n) { const p=new Int16Array(E.memory.buffer,E.e_spk(),n).slice(); postMessage({t:'audio',rate:16000,pcm:p},[p.buffer]); }
   const l=u8().slice(E.e_lcd(),E.e_lcd()+5760), k=l.join(''); if(k!==lastLcd){ lastLcd=k; postMessage({t:'frame',w:120,h:48,bits:l},[l.buffer]); }
-  const s={lamp:E.e_stat(0),a:E.e_stat(1),b:E.e_stat(2),tx:E.e_stat(3),off:E.e_stat(4),sq:E.e_stat(5)}, j=JSON.stringify(s);
-  if(j!==lastStat){ lastStat=j; postMessage({t:'stat',...s,speed:+speed.toFixed(2)}); }
+  const s={lamp:E.e_stat(0),a:E.e_stat(1),b:E.e_stat(2),tx:E.e_stat(3),off:E.e_stat(4),sq:E.e_stat(5)}, j=JSON.stringify(s), now=performance.now();
+  // lamp, band A/B LEDs (receive), tx: 0 none / 1 voice / 2-3 packet on band A-B, off: switched off, sq: receiver audio squelch open; speed: radio s per wall s
+  if(j!==lastStat||now-statAt>1000){ lastStat=j; statAt=now; postMessage({t:'stat',...s,leds:{a:s.a,b:s.b},speed:+speed.toFixed(2)}); }
   if(s.off&&!wasOff) postMessage({t:'saved',settings:settings(),auto:true});   // the firmware writes its settings at power-off
   wasOff=s.off;
 }
