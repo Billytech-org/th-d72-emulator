@@ -32,5 +32,8 @@ function run(e,sec,audio){ const spk=[]; let p=0; for(let k=0;k<Math.round(sec*1
   { const e=await radio(); const g=new Sig(()=>{},pcm=>{ new Int16Array(e.E.memory.buffer,e.E.e_inbuf(),pcm.length).set(pcm); e.E.e_rxput(pcm.length); }); g.voiceAt=0; line(e,FO(0,1)); run(e,.3);
     const spk=[]; for(let k=0;k<350;k++){ g.step(e.E.e_radio_s()); e.E.e_run(S); const n=e.E.e_nspk(), v=new Int16Array(e.E.memory.buffer,e.E.e_spk(),n); for(let i=0;i<n;i++) spk.push(v[i]/32768); }
     let pk=0; for(let i=16000;i<48000;i++) pk=Math.max(pk,Math.abs(spk[i]||0)); ok(pk>.25,`practice voice with 88.5 Hz opens tone squelch 88.5 (speaker peak ${pk.toFixed(3)}; the key beep alone is 0.2)`); }
+  { const e=await radio(); run(e,.5); const a0=e.E.e_ad(6); e.E.e_pin(0,1,0); const m=Int16Array.from(tone(700,1,.9),v=>v*32767);
+    for(let i=0;i<m.length;i+=480){ const c=m.subarray(i,i+480); new Int16Array(e.E.memory.buffer,e.E.e_inbuf(),c.length).set(c); e.E.e_micput(c.length); e.E.e_run(S); }
+    const a1=e.E.e_ad(6), tx=e.E.e_stat(3); e.E.e_pin(0,1,1); ok(a1>850&&a1!==a0&&tx===1,`microphone input: VOX level AN6 ${a0} -> ${a1} while PTT transmits (tx ${tx})`); }
   console.log(`audio test: ${res.filter(x=>x).length}/${res.length} pass`); process.exit(res.every(x=>x)?0:1);
 })();

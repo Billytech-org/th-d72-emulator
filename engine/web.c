@@ -116,3 +116,5 @@ int X(e_stat) (int k)
     case 3: return !(port_in[11] & 2) ? 2 + (d72_mem_sfr (0x3f0) >> 7) : (d72_mem_sfr (0x3f0) >> 6 & 1); case 4: return cpu_stopped; case 5: return open_; }
   return 0;
 }
+/* A/D input value (tests: AN6 = microphone level the VOX listens to) */
+unsigned X(e_ad) (int i) { extern unsigned ad_val[32]; return ad_val[i & 31]; }
