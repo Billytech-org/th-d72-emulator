@@ -26,9 +26,9 @@ function run(e,sec,audio){ const spk=[]; let p=0; for(let k=0;k<Math.round(sec*1
     if(name==='wrong') ok(on<.001,`tone squelch 88.5 on, 123.0 Hz in the audio: speaker stays silent (${on.toFixed(4)})`);
   }
   { const e=await radio(); const s=run(e,1); let m=0; for(const v of s) m=Math.max(m,Math.abs(v)); ok(s.length>=15500&&s.length<=16500,`speaker stream: ${s.length} samples per radio second (16 kHz)`); ok(m<0.01,`no carrier: speaker quiet (peak ${m.toFixed(4)})`); }
-  { const e=await radio(); line(e,'uart 6 CS_N0CALL'); run(e,.2); line(e,'uart 6 TN_1,0'); run(e,2);
-    const before=e.lcd(); for(const st of Sig.STATIONS.slice(0,2)){ e.logs.length=0; line(e,'rxhex '+Sig.ui(st[0],'APZ001',['WIDE1-1'],Sig.pos(st[1],st[2],st[3],st[4]))); run(e,2); }
-    const now=e.lcd(); let d=0; for(let i=0;i<now.length;i++) d+=now[i]!==before[i]; ok(d>100,`practice APRS packets reach the firmware with APRS on (${d} LCD pixels changed)`); }
+  { const e=await radio(); line(e,'uart 6 CS_N0CALL'); run(e,.2); line(e,'uart 6 TN_1,0'); run(e,3.5); e.logs.length=0;
+    const before=e.lcd(); for(const st of Sig.STATIONS.slice(0,2)){ line(e,'rxhex '+Sig.ui(st[0],'APZ001',['WIDE1-1'],Sig.pos(st[1],st[2],st[3],st[4]))); run(e,2); }
+    const now=e.lcd(); let d=0; for(let i=0;i<now.length;i++) d+=now[i]!==before[i]; const rx=e.logs.filter(l=>l.includes('RX -> radio')).length; ok(rx===2&&d>20,`2 practice APRS packets reach the firmware with APRS on (${rx} delivered, ${d} LCD pixels changed)`); }
   { const e=await radio(); const g=new Sig(()=>{},pcm=>{ new Int16Array(e.E.memory.buffer,e.E.e_inbuf(),pcm.length).set(pcm); e.E.e_rxput(pcm.length); }); g.voiceAt=0; line(e,FO(0,1)); run(e,.3);
     const spk=[]; for(let k=0;k<350;k++){ g.step(e.E.e_radio_s()); e.E.e_run(S); const n=e.E.e_nspk(), v=new Int16Array(e.E.memory.buffer,e.E.e_spk(),n); for(let i=0;i<n;i++) spk.push(v[i]/32768); }
     let pk=0; for(let i=16000;i<48000;i++) pk=Math.max(pk,Math.abs(spk[i]||0)); ok(pk>.25,`practice voice with 88.5 Hz opens tone squelch 88.5 (speaker peak ${pk.toFixed(3)}; the key beep alone is 0.2)`); }
