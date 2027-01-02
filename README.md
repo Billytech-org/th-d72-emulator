@@ -13,7 +13,7 @@ updater and is not needed: a few bytes of our own stand in for it.
 
 1. Open `dist/th-d72-emulator.html` in Chrome or Edge. It is one file and works offline, also from a local folder.
    (Tested in Chromium. Firefox and Safari have not been tried.)
-2. Choose your updater: the "Main" firmware V1.07, `TH-D72_Main_V107E.zip` or the `.exe` inside it.
+2. Choose your updater: the "Main" firmware, for example V1.10, `TH-D72_Main_V110E.zip` or the `.exe` inside it.
 3. The first start sets up a blank radio ("RESETTING"), like a factory reset. Next time the page remembers the firmware and the
    radio's settings (in the browser's own storage) and goes straight to the radio.
 
@@ -40,7 +40,7 @@ Doesn't yet (in the page): the transmitted audio is not played anywhere, the PC/
 (the native build has both), band B receives no outside audio, and Sky Command needs a Transporter that the page does not have.
 The radio's RF side is a stand-in, so it shows how the radio behaves, not how well it hears.
 
-V1.07 is the tested version. V1.03, V1.05 and V1.06 are recognised and start, but are otherwise untested; anything else is
+V1.07, V1.08 and V1.10 are the tested versions. V1.03, V1.05 and V1.06 are recognised and start, but are otherwise untested; anything else is
 refused or marked "modified".
 
 ## Build it

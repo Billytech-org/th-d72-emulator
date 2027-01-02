@@ -5,7 +5,8 @@
 const D72FW=(()=>{
 const SIZE=0xB0000, BASE=0x40000, PROG=0x24000000;
 // CRC-32 and 16-bit byte sum of each image as Kenwood published it. A match proves the image is complete and unmodified.
-const KNOWN={0x95a67d47:['1.07',true],0x06a30b0e:['1.06',false],0x34eb1040:['1.05',false],0x4e614160:['1.03',false]};
+const KNOWN={0x95a67d47:['1.07',true],0x06a30b0e:['1.06',false],0x34eb1040:['1.05',false],0x4e614160:['1.03',false],
+  0x9e4da369:['1.08',true],0x94faf29a:['1.10',true]};   // these two: from copies at archive.org, still to be compared with Kenwood's own download
 const u16=(b,o)=>b[o]|b[o+1]<<8, u32=(b,o)=>(b[o]|b[o+1]<<8|b[o+2]<<16|b[o+3]<<24)>>>0;
 let CT; const crc32=b=>{ if(!CT){ CT=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=c&1?0xedb88320^(c>>>1):c>>>1; CT[n]=c>>>0; } } let c=0xffffffff; for(let i=0;i<b.length;i++) c=CT[(c^b[i])&255]^(c>>>8); return (c^0xffffffff)>>>0; };
 const sum=b=>{ let s=0; for(let i=0;i<b.length;i++) s+=b[i]; return s&0xffff; };
@@ -27,14 +28,16 @@ const HEX=new Int8Array(256).fill(-1); for(let i=0;i<10;i++) HEX[48+i]=i; for(le
 // the updater keeps the firmware as lines of scrambled ASCII hex (8+ hex digits, CR LF), hundreds of them in a row
 function hexLines(b){ let i=0; while(i<b.length){ let s=i,lines=[],p=i; for(;;){ let q=p; while(q<b.length&&HEX[b[q]]>=0) q++; if(q-p<8) break; let e=q; if(b[e]===13) e++; if(b[e]!==10) break; lines.push([p,q]); p=e+1; } if(lines.length>=200) return lines; i=lines.length?p+1:s+1; } return null; }
 function decode(b,lines){ let c=39; const d=39, recs=[]; for(const [p,q] of lines){ const n=(q-p)>>1, r=new Uint8Array(n); for(let k=0;k<n;k++){ const h=HEX[b[p+2*k]]<<4|HEX[b[p+2*k+1]]; r[k]=((h^((k+1)&1?0xff:0))-c)&255; c=(c+d)&255; } recs.push(r); } return recs; }
-function fromUpdater(b){ const lines=hexLines(b); if(!lines) return null; const recs=decode(b,lines).slice(1); let bad=0; const img=new Uint8Array(SIZE).fill(255); let n=0;
-  for(const r of recs){ if(r.length!==38||r[0]!==2){ bad++; continue; } let s=0; for(let i=1;i<38;i++) s+=r[i]; if((s&255)!==255){ bad++; continue; } const a=(r[1]<<24|r[2]<<16|r[3]<<8|r[4])>>>0; const o=a-PROG-BASE; if(o<0||o+32>SIZE){ bad++; continue; } img.set(r.subarray(5,37),o); n++; }
+// Each record: 2 (type), count, address (3 bytes), 1 to 32 data bytes, checksum. V1.03 to V1.07 send all 720,896 bytes in records of 32.
+// V1.08 and later leave blank (FF) areas out, so their records differ in length; the last one still ends at the end of the memory.
+function fromUpdater(b){ const lines=hexLines(b); if(!lines) return null; const recs=decode(b,lines).slice(1); let bad=0,end=0,n=0; const img=new Uint8Array(SIZE).fill(255);
+  for(const r of recs){ const L=r.length; if(L<7||L>38||r[0]!==2||r[1]!==L-2){ bad++; continue; } let s=0; for(let i=1;i<L;i++) s+=r[i]; if((s&255)!==255){ bad++; continue; } const o=(r[2]<<16|r[3]<<8|r[4])-BASE; if(o<0||o+L-6>SIZE||o<end){ bad++; continue; } img.set(r.subarray(5,L-1),o); end=o+L-6; n+=L-6; }
   if(bad) throw Error(`This updater is damaged: ${bad} of its firmware records do not add up. Download it again from Kenwood.`);
-  if(n*32!==SIZE) throw Error(`This updater carries ${n*32} bytes of firmware, not the ${SIZE} a TH-D72 main updater has. Is it the TH-D72 "Main" updater?`);
+  if(end!==SIZE||n<SIZE/2) throw Error(`This updater stops after ${end} bytes of firmware, and a TH-D72 main updater goes up to ${SIZE}. Is it the TH-D72 "Main" updater?`);
   return img; }
 const ver=img=>{ for(let i=0;i+8<=img.length;i++) if(img[i]>=48&&img[i]<=57&&img[i+1]===46&&img[i+4]===46&&img[i+2]>=48&&img[i+2]<=57&&img[i+3]>=48&&img[i+3]<=57&&img[i+5]>=48&&img[i+5]<=57&&img[i+6]>=48&&img[i+6]<=57&&img[i+7]>=48&&img[i+7]<=57) return String.fromCharCode(...img.subarray(i,i+4)); return '?'; };
 function classify(img){ const c=crc32(img),k=KNOWN[c],v=k?k[0]:ver(img);
-  if(k) return {model:'TH-D72',version:v,kind:'stock',tested:k[1],image:img,crc:c,note:k[1]?`TH-D72 main firmware V${v}, as Kenwood published it.`:`TH-D72 main firmware V${v}, as Kenwood published it. V${v} starts and opens its menu here, but everything else was tested with V1.07 only.`};
+  if(k) return {model:'TH-D72',version:v,kind:'stock',tested:k[1],image:img,crc:c,note:k[1]?`TH-D72 main firmware V${v}, as Kenwood published it.`:`TH-D72 main firmware V${v}, as Kenwood published it. V${v} starts and opens its menu here, but everything else was tested with V1.07, V1.08 and V1.10 only.`};
   // a complete image Kenwood did not publish in this form (a later version, or changed bytes): allowed, said plainly
   if(img[0x40000]===255&&img[0x40001]===255) throw Error('This image has no start-up code where the TH-D72 firmware has it. It is not TH-D72 main firmware.');
   return {model:'TH-D72',version:v,kind:'modified',tested:false,image:img,crc:c,note:`This is not one of the TH-D72 main firmware images this emulator knows (it reads as V${v}, checksum ${c.toString(16)}). It may be a later or a modified version and is untested here.`}; }
@@ -46,7 +49,7 @@ function extract(b,depth=0){ if(b.length>64e6) throw Error('That file is too big
     throw Error('This program has no TH-D72 firmware in it. This emulator needs Kenwood\'s TH-D72 "Main" firmware updater (.zip or .exe).'); }
   return null; }
 async function importUpdater(f){ let b=f; if(typeof Blob!=='undefined'&&f instanceof Blob) b=await f.arrayBuffer(); if(b instanceof ArrayBuffer) b=new Uint8Array(b);
-  const r=extract(b); if(!r) throw Error('This file is not a TH-D72 updater. Pick the .zip (or the .exe inside it) that Kenwood publishes for the TH-D72 "Main" firmware, V1.07.');
+  const r=extract(b); if(!r) throw Error('This file is not a TH-D72 updater. Pick the .zip (or the .exe inside it) that Kenwood publishes for the TH-D72 "Main" firmware, V1.03 to V1.10.');
   if(String(r.model)!=='TH-D72') throw Error('Not a TH-D72 image.'); return r; }
 return {importUpdater,extract,crc32,sum,KNOWN,inflate}; })();
 const importUpdater=D72FW.importUpdater;
