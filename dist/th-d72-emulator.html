@@ -159,7 +159,7 @@ const D72FW=(()=>{
 const SIZE=0xB0000, BASE=0x40000, PROG=0x24000000;
 // CRC-32 and 16-bit byte sum of each image as Kenwood published it. A match proves the image is complete and unmodified.
 const KNOWN={0x95a67d47:['1.07',true],0x06a30b0e:['1.06',false],0x34eb1040:['1.05',false],0x4e614160:['1.03',false],
-  0x9e4da369:['1.08',true],0x94faf29a:['1.10',true]};   // these two: from copies at archive.org, still to be compared with Kenwood's own download
+  0x9e4da369:['1.08',true,1],0x94faf29a:['1.10',true,1]};   // these two: from copies at archive.org, still to be compared with Kenwood's own download
 const u16=(b,o)=>b[o]|b[o+1]<<8, u32=(b,o)=>(b[o]|b[o+1]<<8|b[o+2]<<16|b[o+3]<<24)>>>0;
 let CT; const crc32=b=>{ if(!CT){ CT=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c=c&1?0xedb88320^(c>>>1):c>>>1; CT[n]=c>>>0; } } let c=0xffffffff; for(let i=0;i<b.length;i++) c=CT[(c^b[i])&255]^(c>>>8); return (c^0xffffffff)>>>0; };
 const sum=b=>{ let s=0; for(let i=0;i<b.length;i++) s+=b[i]; return s&0xffff; };
@@ -190,7 +190,7 @@ function fromUpdater(b){ const lines=hexLines(b); if(!lines) return null; const 
   return img; }
 const ver=img=>{ for(let i=0;i+8<=img.length;i++) if(img[i]>=48&&img[i]<=57&&img[i+1]===46&&img[i+4]===46&&img[i+2]>=48&&img[i+2]<=57&&img[i+3]>=48&&img[i+3]<=57&&img[i+5]>=48&&img[i+5]<=57&&img[i+6]>=48&&img[i+6]<=57&&img[i+7]>=48&&img[i+7]<=57) return String.fromCharCode(...img.subarray(i,i+4)); return '?'; };
 function classify(img){ const c=crc32(img),k=KNOWN[c],v=k?k[0]:ver(img);
-  if(k) return {model:'TH-D72',version:v,kind:'stock',tested:k[1],image:img,crc:c,note:k[1]?`TH-D72 main firmware V${v}, as Kenwood published it.`:`TH-D72 main firmware V${v}, as Kenwood published it. V${v} starts and opens its menu here, but everything else was tested with V1.07, V1.08 and V1.10 only.`};
+  if(k) return {model:'TH-D72',version:v,kind:'stock',tested:k[1],image:img,crc:c,note:k[2]?`TH-D72 main firmware V${v}, the same as the copy this emulator was tested with.`:k[1]?`TH-D72 main firmware V${v}, as Kenwood published it.`:`TH-D72 main firmware V${v}, as Kenwood published it. V${v} starts and opens its menu here, but everything else was tested with V1.07, V1.08 and V1.10 only.`};
   // a complete image Kenwood did not publish in this form (a later version, or changed bytes): allowed, said plainly
   if(img[0x40000]===255&&img[0x40001]===255) throw Error('This image has no start-up code where the TH-D72 firmware has it. It is not TH-D72 main firmware.');
   return {model:'TH-D72',version:v,kind:'modified',tested:false,image:img,crc:c,note:`This is not one of the TH-D72 main firmware images this emulator knows (it reads as V${v}, checksum ${c.toString(16)}). It may be a later or a modified version and is untested here.`}; }
